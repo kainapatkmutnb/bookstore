@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+
+<h2>Add New Book</h2>
+<form action="/books/add" method="POST" style="max-width: 400px; background: #f9f9f9; padding: 20px; border-radius: 5px;">
+  <div class="form-group">
+    <label>Title</label>
+    <input type="text" name="title" required placeholder="Book Title">
+  </div>
+  <div class="form-group">
+    <label>Author</label>
+    <input type="text" name="author" required placeholder="Author Name">
+  </div>
+  <div class="form-group">
+    <label>Price ($)</label>
+    <input type="number" step="0.01" name="price" required placeholder="0.00">
+  </div>
+  <div class="form-group">
+    <label>Stock Quantity</label>
+    <input type="number" name="stock" required placeholder="0">
+  </div>
+  <button type="submit" class="btn" style="width: 100%;">Save Book</button>
+</form>
+
+<%- include('../partials/footer') %>

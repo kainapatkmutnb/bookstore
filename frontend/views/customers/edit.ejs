@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+
+<h2>Edit Customer</h2>
+<form action="/customers/edit/<%= customer.id %>" method="POST" style="max-width: 400px; background: #f9f9f9; padding: 20px; border-radius: 5px;">
+  <div class="form-group">
+    <label>Full Name</label>
+    <input type="text" name="name" value="<%= customer.name %>" required>
+  </div>
+  <div class="form-group">
+    <label>Email Address</label>
+    <input type="email" name="email" value="<%= customer.email %>" required>
+  </div>
+  <button type="submit" class="btn" style="width: 100%; background:#ffc107; color:black;">Update Customer</button>
+</form>
+
+<%- include('../partials/footer') %>

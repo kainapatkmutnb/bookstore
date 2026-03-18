@@ -1,0 +1,28 @@
+<%- include('../partials/header') %>
+
+<h2>Create New Order</h2>
+<form action="/orders/add" method="POST" style="max-width: 400px; background: #f9f9f9; padding: 20px; border-radius: 5px;">
+  
+  <div class="form-group">
+    <label>Select Customer</label>
+    <select name="customerId" required>
+      <option value="">-- Choose Customer --</option>
+      <% customers.forEach(customer => { %>
+        <option value="<%= customer.id %>"><%= customer.name %> (<%= customer.email %>)</option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label>Select Books (Hold Ctrl/Cmd to select multiple)</label>
+    <select name="bookIds" multiple required style="height: 150px;">
+      <% books.forEach(book => { %>
+        <option value="<%= book.id %>"><%= book.title %> - $<%= book.price %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <button type="submit" class="btn" style="width: 100%;">Place Order</button>
+</form>
+
+<%- include('../partials/footer') %>
