@@ -6,11 +6,11 @@
 
 ## 🛠 Tech Stack (เทคโนโลยีที่ใช้)
 
-- **Backend:** Node.js, Express.js (สำหรับสร้าง RESTful API)
-- **Database:** SQLite + Sequelize ORM (จัดการฐานข้อมูลอย่างง่ายโดยไม่ต้องเขียน SQL เองทั้งหมด)
-- **Frontend:** Node.js, Express.js (ทำหน้าที่เป็น Web Server รันผ่านพอร์ต 4000)
-- **Template Engine:** EJS (ฝังข้อมูลลงในหน้า HTML แท้ๆ)
-- **HTTP Client:** Axios (ตัวเอกในการยิงดึงข้อมูลข้ามพอร์ต)
+- **Backend:** Node.js, Express.js (สร้าง API รับส่งข้อมูล)
+- **Database:** SQLite + Sequelize ORM (จัดการฐานข้อมูลได้โดยไม่ต้องเขียนคำสั่ง SQL เอง)
+- **Frontend:** Node.js, Express.js (รันเว็บเซิร์ฟเวอร์แยกต่างหากรับหน้าที่แค่ Render หน้าเว็บ)
+- **Template Engine:** EJS (สำหรับเขียนโค้ด HTML ร่วมกับ Javascript ได้ เช่นใช้ for-loop วนสร้างตาราง)
+- **HTTP Client:** Axios (ตัวเอกในการยิงดึงข้อมูลข้ามพอร์ตระหว่างหน้าเว็บและ API)
 
 ---
 
@@ -20,66 +20,134 @@
 
 ```text
 bookstore/
-├── backend/                  # API Server (รันที่พอร์ต 3000)
-│   ├── src/server.js         # ไฟล์หัวใจหลักของ Backend (สร้างเส้นทางเชื่อมระบบและ Database)
-│   ├── database.sqlite       # ไฟล์เก็บข้อมูลดิบ (จะถูกสร้างและเขียนขึ้นมาตอนรันโปรแกรม)
-│   ├── package.json          # ไฟล์รายชื่อ Dependencies ฝั่งเซิร์ฟเวอร์
-│   └── .env                  # ไฟล์ตั้งค่า Environment
+├── backend/                  # API Server (เซิร์ฟเวอร์หลังบ้าน รันที่พอร์ต 3000)
+│   ├── src/server.js         # ไฟล์หัวใจหลักของ Backend (สร้างเส้นทาง, จัดการ Model ฐานข้อมูล)
+│   ├── database.sqlite       # ไฟล์เก็บข้อมูลดิบ (จะถูกออโต้สร้างขึ้นมาตอนรัน)
+│   ├── package.json          # ไฟล์รายชื่อไลบรารีฝั่งเซิร์ฟเวอร์
+│   └── .env                  # ไฟล์ตั้งค่าความลับ (Environment variables)
 │
-├── frontend/                 # Web Server (รันที่พอร์ต 4000)
-│   ├── src/server.js         # จัดการหน้าเว็บทั้งหมด, เป็นฝั่งที่จะใช้ Axios ยิงคุยกับ Backend
-│   ├── views/                # โฟลเดอร์หน้าตาเว็บไซต์ (มี header, footer, และหน้าจอต่างๆ เป็น .ejs)
-│   ├── package.json          # ไฟล์รายชื่อ Dependencies ฝั่งหน้าเว็บ
+├── frontend/                 # Web Server (เซิร์ฟเวอร์หน้าต่างเว็บ รันที่พอร์ต 4000)
+│   ├── src/server.js         # ไฟล์หลักของ Frontend (จัดการ Route ฝั่งหน้าเว็บ, ใช้ Axios โทรไปหลังบ้าน)
+│   ├── views/                # โฟลเดอร์หน้าตาเว็บไซต์ HTML ที่เขียนครอบด้วย .ejs
+│   │   ├── books/              # หน้าฟอร์ม Add, Edit และ List เรียงหนังสือ
+│   │   ├── customers/          # ฟอร์มจัดการระบบตั้งลูกค้า
+│   │   ├── orders/             # ฟอร์มระบบตระกร้าสั่งซื้อ
+│   │   └── partials/           # ส่วนหัว (Header), ท้าย (Footer) ของเว็บ
+│   ├── package.json          
 │   └── .env
 ```
 
 ---
 
-## 📖 อธิบายโค้ดสำหรับติวสอบ (Crash Course!)
+## 📖 เจาะลึกโค้ดแบบบรรทัดต่อบรรทัด (Crash Course for Beginners!)
+เพื่อให้น้องๆ นักศึกษาหรือผู้เริ่มต้นเข้าใจที่มาที่ไปเวลาทำข้อสอบ เราได้แกะโค้ดบางส่วนที่มักจะออกสอบกันบ่อยๆ มาอธิบายให้อ่านแบบเข้าใจง่ายๆ ครับ!
 
-ผู้สอบมือใหม่ควรรู้จักคอนเซปต์ 3 ตัวนี้ให้แม่นก่อนลงสนามสอบ:
+### 1. **การสร้างเส้นทาง (Routing) ด้วย Express.js**
+*ไฟล์: `backend/src/server.js`*
+เวลาเราเข้าไปที่พาร์ทต่างๆ ของเว็บไซต์ (เช่น เข้าลิงก์ `/api/books`) Express จะเป็นตัวคอยตั้งป้อมรอรับคำสั่งว่า User อยากตั้งเป้าหมายทำอะไร: อ่านหน้าเว็บ (GET), ส่งฟอร์ม (POST), อัปเดตข้อมูล (PUT/PATCH) หรือ ลบทิ้ง (DELETE)
 
-### 1. **Sequelize (ORM สำหรับต่อฐานข้อมูล)**
-*พบการใช้งานใน: `backend/src/server.js`*
-แทนที่เราจะเขียนคำสั่ง SQL โต้งๆ (เช่น `DELETE FROM Books WHERE id = 1`) เราใช้หลักการเขียนแบบ Object (ORM) เรียกร้องมันแทน เช่น:
-- `Book.findAll()` = ดึงหนังสือทั้งหมดจาก Database (เทียบเท่า `SELECT * FROM Books`)
-- `Book.findByPk(id)` = ดึงหนังสือเล่มเดียวตาม Primary Key
-- `Book.create({ ... })` = เพิ่มหนังสือใหม่ลง Database (เทียบเท่า `INSERT INTO...`)
-- `Book.destroy({ where: { id: ... }})` = ลบหนังสือออก
+```javascript
+/* ตัวอย่างที่ 1: การโหลดข้อมูลทั้งหมด (Method: GET) 
+   เมื่อมีคนร้องขอไปที่ URL: /api/books แบบ GET */
+app.get('/api/books', async (req, res) => {
+  const books = await Book.findAll(); // เรียกใช้ Model Database เพื่อค้นหาทั้งหมด
+  res.json(books); // ส่งตอบกลับมาเป็นแพ็กเกจข้อมูลข้อความรูปแบบ JSON (เอาไปใช้ง่ายสุดๆ)
+});
 
-### 2. **Express.js (การสร้างเส้นทาง / Routes)**
-- **Express** คือตัวรับและส่งข้อมูลของฝั่ง Node.js ที่คอยฟังเวลาใครเข้ามาคลิกลิงก์ต่างๆ
-- ฝั่ง **Backend** ทำตัวเป็น API ล้วนๆ: เมื่อคนยื่นขอมา จะตอบกลับมาเป็น JSON (ตัวหนังสือเพียวๆ) `res.json(books)`
-- ฝั่ง **Frontend** ทำหน้าที่สร้างเว็บ: เมื่อคนย้ายมาหน้าหนังสือ จะทำการปั้นหน้าด้วย EJS `res.render('books/list', { books })`
+/* ตัวอย่างที่ 2: การแอดเพิ่มข้อมูลตัวใหม่ (Method: POST) */
+app.post('/api/books', async (req, res) => {
+  // รับค่าข้อความที่ผู้ใช้กรอกฟอร์มแล้วส่งเข้ามา (จะเก็บในถุงที่ชื่อว่า req.body)
+  const { title, author, price, stock } = req.body; 
+  
+  // สร้างแล้วบันทึกลง Database อัตโนมัติด้วยคำสั่ง Sequelize create()
+  const book = await Book.create({ title, author, price, stock });
+  res.status(201).json(book); // 201 หมายถึงรหัส HTTP "Created" (สร้างของใหม่พึ่งเสร็จ!)
+});
+```
+> **✨ ทริคจำก่อนเข้าห้องสอบ:** <br> `req (Request)` = สิ่งที่ User(ผู้ใช้งาน) "ร้องขอแล้วส่งมา" <br>`res (Response)` = สิ่งที่ Server "ตอบกลับ" ส่งคืนไปให้
 
-### 3. **Axios (การส่งคำขอข้ามหน้าต่าง Server)**
-*พบการใช้งานใน: `frontend/src/server.js`*
-- Frontend มีหน้าที่แสดงผลเว็บ แต่จำไว้ว่า **มันไม่มี Database ให้ต่อ!** 
-- ดังนั้นเมื่อหน้าเว็บอยากได้ข้อมูลหนังสือ หรืออยากเพิ่มข้อมูล Frontend จึงต้องใช้ `axios` ยิง POST/GET ข้ามไปหาฝั่ง Backend เพื่อเอาข้อมูลมาใช้งานต่อ
+### 2. **Sequelize (เครื่องมือใช้คอยต่อฐานข้อมูลหรือ ORM)**
+ข้อสอบชอบถามว่า ORM คืออะไร? มันคือตัวช่วยให้เราเอาคำสั่งที่คุ้นเคยในตัวหนังสือ JavaScript ไปพูดคุยกับ DataBase แทนที่เราจะต้องไปนั่งพิมพ์คำสั่ง SQL โต้งๆ (ช่วยประหยัดเวลามาก)
+
+```javascript
+// ประกาศสร้างหน้าตาโครงร่างของตาราง (Model Definitions) ใน Database
+const Book = sequelize.define('Book', {
+  title: { type: DataTypes.STRING, allowNull: false }, // ตั้งคอลัมน์เก็บข้อความตัวหนักๆ (ห้ามว่าง!)
+  price: { type: DataTypes.FLOAT, allowNull: false },  // ตั้งคอลัมน์เก็บราคา (ต้องเก็บได้ทศนิยม FLOAT)
+});
+```
+
+ส่วนวิธีดึงของออกมาใช้ในฐานข้อมูล:
+- **ค้นหามาทั้งหมด** 👉 `await Book.findAll()`
+- **ค้นหาเจาะแค่ 1 ตัวด้วยเลขไอดี** 👉 `await Book.findByPk(1)`
+- **แก้ไขของเก่า** 👉 `await Book.update({ title: "New Name" }, { where: { id: 1 } })`
+- **ลบทิ้ง!** 👉 `await Book.destroy({ where: { id: 1 } })`
+
+### 3. **Axios (พระเอกของงานยิงดึงข้อมูลข้ามพอร์ต)**
+*ไฟล์: `frontend/src/server.js`*
+เพราะเราแบ่งและแยกระบบกันทำงาน Frontend จึงไม่มีคลังฐานข้อมูลเก็บของแล้ว.. มันเลยต้องใช้ `axios` ยิงดึงข้ามเซิร์ฟเวอร์ครับ!
+
+```javascript
+app.get('/books', async (req, res) => {
+  try {
+    // สั่ง Axios นั่งแท็กซี่ถือสายไปเอาข้อมูลที่หน้าบ้าน Backend (Port 3000) มาให้หน่อย
+    const response = await axios.get(`http://localhost:3000/api/books`);
+    
+    // พอได้ข้อมูล JSON กลับมา (จาก response.data) ก็จัดการ Render ลงหน้าจอ 'books/list'  
+    res.render('books/list', { books: response.data });
+  } catch (error) {
+    res.send('เกิดข้อผิดพลาดในการดึงข้อมูล (API ไม่ตอบสนอง)');
+  }
+});
+```
+
+### 4. **การแสดงผล EJS ในหน้า HTML (การเอาตัวแปรมาแทรกในหน้าเว็บ)**
+*ไฟล์: `frontend/views/books/list.ejs`*
+EJS คือไฟล์หน้าตาเสมือน HTML ทั่วๆ ไป แต่ความเด็ดคือมันให้สิทธิ์เราฝังโค้ดและสูตรคำนวณคณิตศาสตร์แบบตัวแปร JS เข้าลงไปคลุกเคล้าได้! (โดยจะอยู่ท่ามกลางแท็ก `<% ... %>`)
+
+```html
+<!-- เครื่องหมาย -% หมายถึงให้รวมโค้ด Template หน้า Header จากที่อื่นมาแปะแทน -->
+<%- include('../partials/header') %>
+
+<!-- นี่คือการ Loop ลิสต์จากฐานข้อมูลหนังสือที่ดึงมาทีละบรรทัดเพื่อสร้างตาราง -->
+<% books.forEach(book => { %>
+  <tr>
+    <!-- เครื่องหมาย <%=" คือการ สั่งปรินต์ค่าตรงๆ ออกมาหน้าจอ HTML -->
+    <td><%= book.title %></td>
+    <td><%= book.price.toFixed(2) %></td>
+    <td>
+       <!-- การสร้างปุ่มลบ คือการคลิกแล้วยิงคำขอ POST ชี้เป้าไปที่ Path ลบ ID นั้นๆ -->
+       <form action="/books/delete/<%= book.id %>" method="POST">
+         <button type="submit">Delete Book 🗑</button>
+       </form>
+    </td>
+  </tr>
+<% }) %>
+```
 
 ---
 
-## 🚀 วิธีติดตั้งและรันโปรเจกต์แบบคู่ขนาน (How to run)
+## 🚀 วิธีติดตั้งและรันโปรเจกต์คู่ขนาน (How to run)
 
-เนื่องจากระบบถูกแยก Backend และ Frontend คุณต้องเปิด Terminal ขึ้นมา 2 หน้าต่างคู่กัน:
+คุณจะต้องเปิดหน้าต่าง Terminal ขึ้นมาใช้งานจริงๆ ทั้งหมด **2 หน้าต่างตู้เย็น** (ให้เป็น Backend 1, และ Frontend 1 คอยรับหน้ากัน!):
 
-### 1. รัน Backend (รันระบบฐานข้อมูลเป็น API)
-เปิด Terminal ที่ 1 ไปที่โฟลเดอร์ `backend`
+### 1. เปิดสวิตช์ระบบหลังบ้าน (API Backend)
+เปิด Terminal เบอร์ 1 ย้ายไปที่โฟลเดอร์ `backend`
 ```bash
 cd backend
 npm install
 npm start
 ```
-> เซิร์ฟเวอร์ API สำเร็จ! กำลังรันรอรับข้อมูลที่ `http://localhost:3000`
+> รอจนตัวหนังสือเด้งเตือนว่าเซิร์ฟเวอร์รันเรียบร้อยที่พอร์ต `3000`
 
-### 2. รัน Frontend (รันหน้าเว็บ)
-เปิด Terminal ที่ 2 (หน้าต่างใหม่) ไปที่โฟลเดอร์ `frontend`
+### 2. เปิดสวิตช์ระบบหน้าบ้าน (Browser Frontend)
+เปิด Terminal เบอร์ 2 ย้ายไปที่โฟลเดอร์ `frontend`
 ```bash
 cd frontend
 npm install
 npm start
 ```
-> หน้าเว็บไซต์พร้อมใช้งาน! เปิดเบราว์เซอร์แล้วเข้าสู่: **`http://localhost:4000`**
+> เมื่อเด้งขึ้นสำเร็จว่าอยู่ที่ `4000` แล้ว ลองเปิดหน้า Browser เช่น Chrome เข้าส่องผลงานดูได้เลยตลอดที่ลิงก์: **`http://localhost:4000`**
 
 ---
-🎉 **พร้อมใช้งานแล้ว! ลองไล่แกะโค้ดดูได้เลย ขอให้โชคดีและทำคะแนนเต็มในการสอบนะครับ!** 🎉
+🎉 **พร้อมใช้งานแล้วสำหรับการซ้อมลุยข้อสอบจริง! ลองไล่แกะแก้ไขโค้ดดูได้ตามสบายแล้วเซพดูผลนะ ขอให้ทุกคนหวดคะแนนเต็มในการสอบครับ! 📚✌️** 🎉
